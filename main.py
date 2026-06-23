@@ -27,9 +27,9 @@ import backtest
 from model import TemporalLSTM
 
 def main():
-    print("=============================================================")
+    #print("=============================================================")
     print("         STOCK ANALYTICS ENGINE - PIPELINE ORCHESTRATOR      ")
-    print("=============================================================\n")
+   # print("=============================================================\n")
 
     # 1. Check if preprocessed data exists
     data_files = ["X_train.npy", "y_train.npy", "X_val.npy", "y_val.npy", "X_test.npy", "y_test.npy"]
@@ -42,27 +42,27 @@ def main():
             break
 
     if not data_exists:
-        print("[ORCHESTRATOR] Preprocessed data files missing or incomplete. Triggering Data Ingestion...")
+        print(" Preprocessed data files missing or incomplete. Triggering Data Ingestion...")
         data_ingestion.main()
     else:
-        print("[ORCHESTRATOR] Preprocessed data files located successfully.")
+        print(" Preprocessed data files located successfully.")
 
     # 2. Check if trained model weights exist
     if not os.path.exists(pipeline.MODEL_PATH):
-        print("[ORCHESTRATOR] Trained model weights missing at models/model.pt. Triggering Model Training...")
+        print(" Trained model weights missing at models/model.pt. Triggering Model Training...")
         pipeline.main()
     else:
-        print(f"[ORCHESTRATOR] Pre-trained model found at {pipeline.MODEL_PATH}.")
+        print(f" Pre-trained model found at {pipeline.MODEL_PATH}.")
 
     # 3. Load the trained model
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-    print(f"[ORCHESTRATOR] Initializing model on device: {device}")
+    print(f" Initializing model on device: {device}")
     
     model = TemporalLSTM(input_size=8, hidden_size=64, num_layers=2, dropout=0.2)
     try:
         model.load_state_dict(torch.load(pipeline.MODEL_PATH, map_location=device))
     except Exception as e:
-        print(f"[ORCHESTRATOR] Error loading model checkpoint: {e}")
+        print(f" Error loading model checkpoint: {e}")
         print("Re-running training pipeline...")
         pipeline.main()
         model.load_state_dict(torch.load(pipeline.MODEL_PATH, map_location=device))
@@ -71,17 +71,17 @@ def main():
     model.eval()
 
     # 4. Run out-of-sample evaluation
-    print("\n[ORCHESTRATOR] Evaluating model on the out-of-sample test splits...")
+    print("\n Evaluating model on the out-of-sample test splits...")
     asset_mapes = pipeline.evaluate_model(model, device=device)
     avg_mape = np.mean(list(asset_mapes.values()))
     
     # Assert MAPE is strictly under 2.0%
-    print(f"\n[ORCHESTRATOR] Average Test MAPE: {avg_mape:.4f}%")
+    print(f"\n Average Test MAPE: {avg_mape:.4f}%")
     assert avg_mape < 2.0, f"Validation failure: Average test MAPE is {avg_mape:.4f}%, which is NOT strictly under 2.0%!"
-    print("[ORCHESTRATOR] SUCCESS: MAPE requirement validated (Average MAPE < 2.0%).")
+    print(" SUCCESS: MAPE requirement validated (Average MAPE < 2.0%).")
 
     # 5. Run Backtesting on the out-of-sample test period
-    print("\n[ORCHESTRATOR] Initiating backtesting simulator...")
+    print("\n Initiating backtesting simulator...")
     buy_threshold = 0.015  # Default 1.5% predicted high markup trigger
     backtest_results = backtest.run_backtest_all_assets(
         model=model, 
@@ -112,7 +112,7 @@ def main():
     
     print(f"{'AVERAGE':<8} | {mean_mape:8.4f}%  | {mean_cum_ret:15.2f} | {mean_ann_ret:15.2f} | {mean_ann_vol:12.2f} | {mean_max_dd:10.2f} | {mean_sharpe:8.2f} | -")
     print("="*116 + "\n")
-    print("[ORCHESTRATOR] Complete process executed end-to-end successfully.")
+    print(" Complete process executed end-to-end successfully.")
 
 
 if __name__ == "__main__":
